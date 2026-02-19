@@ -99,8 +99,19 @@ export async function POST(req: NextRequest) {
     );
   }
 
-  // Get API key from header
+  // ── API Key auth (always enforced when TRYIT_API_KEY is set) ──
   const apiKey = req.headers.get("x-api-key") ?? undefined;
+  const serverApiKey = process.env.TRYIT_API_KEY;
+
+  if (serverApiKey) {
+    if (!apiKey || apiKey !== serverApiKey) {
+      console.warn("[Auth] Invalid or missing API key from IP:", rateLimitKey);
+      return NextResponse.json(
+        { error: "Unauthorized: Invalid API key" },
+        { status: 401, headers: corsHeaders }
+      );
+    }
+  }
 
   // Extract shop domain from origin/referer
   const origin = req.headers.get("origin");
@@ -132,7 +143,7 @@ export async function POST(req: NextRequest) {
       console.log("[Auth] Dev domain - skipping Nautilus verification for:", shopDomain, "| IP:", rateLimitKey);
     }
   } else {
-    console.log("[Auth] Nautilus auth disabled - allowing request from:", shopDomain, "| IP:", rateLimitKey);
+    console.log("[Auth] Nautilus auth disabled - skipping shop verification for:", shopDomain, "| IP:", rateLimitKey);
   }
 
   // Webhook context

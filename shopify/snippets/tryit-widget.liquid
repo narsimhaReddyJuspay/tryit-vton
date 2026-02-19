@@ -13,14 +13,15 @@
     %}
   
   SECURITY:
-    - API key is required and validated on the server
-    - Origin must be a Shopify domain (*.myshopify.com)
+    - API key is required: set TRYIT_API_KEY env var on the server,
+      then put the same value in tryit_api_key below
+    - Sent via X-Api-Key header (passed as ?key= in iframe URL)
     - Rate limiting: 10 requests/minute per IP
 {% endcomment %}
 
 {% comment %} Widget configuration - UPDATE THESE VALUES {% endcomment %}
-{% assign tryit_base_url = "https://tryit-vton-745400138007.asia-south1.run.app" %}
-{% assign tryit_api_key = "sk_tryit_dev_2024" %}
+{% assign tryit_base_url = "https://tryit-vton-949394330505.asia-south1.run.app" %}
+{% assign tryit_api_key = "YOUR_TRYIT_API_KEY" %}
 
 {% comment %} Customizable options with defaults {% endcomment %}
 {% assign widget_accent = accent | default: "#10b981" %}
