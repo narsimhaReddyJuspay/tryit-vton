@@ -1,0 +1,91 @@
+{% comment %}
+  TryIt Virtual Try-On Widget
+  
+  Usage in product template:
+    {% render 'tryit-widget', product: product %}
+  
+  Or with custom options:
+    {% render 'tryit-widget', 
+      product: product, 
+      accent: '#ff6b6b', 
+      label: 'Virtual Try-On',
+      steps: 150 
+    %}
+  
+  SECURITY:
+    - API key is required and validated on the server
+    - Origin must be a Shopify domain (*.myshopify.com)
+    - Rate limiting: 10 requests/minute per IP
+{% endcomment %}
+
+{% comment %} Widget configuration - UPDATE THESE VALUES {% endcomment %}
+{% assign tryit_base_url = "https://tryit-vton-745400138007.asia-south1.run.app" %}
+{% assign tryit_api_key = "sk_tryit_dev_2024" %}
+
+{% comment %} Customizable options with defaults {% endcomment %}
+{% assign widget_accent = accent | default: "#10b981" %}
+{% assign widget_label = label | default: "Try It On ✨" %}
+{% assign widget_steps = steps | default: 150 %}
+{% assign widget_mode = mode | default: "full_body" %}
+
+{% comment %} Get shop domain for analytics {% endcomment %}
+{% assign shop_domain = shop.permanent_domain %}
+
+{% comment %} Get product image URL {% endcomment %}
+{% if product.featured_image %}
+  {% assign garment_image = product.featured_image | img_url: '1024x1024' %}
+{% else %}
+  {% assign garment_image = "" %}
+{% endif %}
+
+{% comment %} Build iframe URL with API key {% endcomment %}
+{% capture widget_url %}
+  {{ tryit_base_url }}/widget/product?garment={{ garment_image | url_encode }}&shop={{ shop_domain | url_encode }}&key={{ tryit_api_key | url_encode }}&accent={{ widget_accent | url_encode }}&label={{ widget_label | url_encode }}&steps={{ widget_steps }}&mode={{ widget_mode }}
+{% endcapture %}
+
+{% comment %} Inject iframe at body level via JavaScript for true fixed positioning {% endcomment %}
+<script>
+(function() {
+  // Prevent duplicate injection
+  if (document.getElementById('tryit-vton-widget')) return;
+  
+  // Create iframe
+  var iframe = document.createElement('iframe');
+  iframe.id = 'tryit-vton-widget';
+  iframe.src = '{{ widget_url | strip }}';
+  iframe.frameBorder = '0';
+  iframe.allow = 'camera';
+  iframe.loading = 'lazy';
+  
+  // Small fixed button away from corner - expands when modal opens
+  iframe.style.cssText = `
+    position: fixed !important;
+    bottom: 60px !important;
+    left: 60px !important;
+    width: 280px !important;
+    height: 100px !important;
+    z-index: 2147483647 !important;
+    border: none !important;
+    background: transparent !important;
+  `;
+  
+  // Append to body
+  document.body.appendChild(iframe);
+  
+  // Listen for messages from iframe to expand/collapse
+  window.addEventListener('message', function(e) {
+    if (e.data === 'tryit-expand') {
+      iframe.style.width = '100vw';
+      iframe.style.height = '100vh';
+      iframe.style.bottom = '0';
+      iframe.style.left = '0';
+    } else if (e.data === 'tryit-collapse') {
+      iframe.style.width = '280px';
+      iframe.style.height = '100px';
+      iframe.style.bottom = '60px';
+      iframe.style.left = '60px';
+      iframe.style.overflow = '';
+    }
+  });
+})();
+</script>
