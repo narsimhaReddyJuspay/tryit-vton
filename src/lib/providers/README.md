@@ -6,8 +6,8 @@ Pluggable AI providers for virtual try-on image generation.
 providers/
 ├── base.ts        ← Interfaces: ImageProvider, GenerationRequest, GenerationResult
 ├── registry.ts    ← ProviderRegistry singleton (name → instance map)
-├── gemini-api.ts  ← Gemini via Google AI Studio (API key auth)
-├── vertex.ts      ← Gemini via Vertex AI (service account auth)
+├── vertex.ts      ← Vertex AI Virtual Try-On (service account / ADC auth)
+├── utils.ts       ← Provider helpers (image parsing)
 └── index.ts       ← bootProviders() — auto-registers from env vars
 ```
 
@@ -71,13 +71,12 @@ if (process.env.MY_PROVIDER_KEY) {
 
 3. Use it: `POST /api/generate` with `"provider": "my_provider"`
 
-## Gemini API vs Vertex — when to use which
+## Current Provider: Vertex AI Virtual Try-On
 
-| | Gemini API (`gemini-api.ts`) | Vertex AI (`vertex.ts`) |
-|---|---|---|
-| Auth | API key (`GEMINI_API_KEY`) | Service account (ADC / key file) |
-| Best for | Prototyping, personal projects | Production, enterprise |
-| Billing | Per-request via AI Studio | GCP project billing |
-| Models | Any Gemini model | Any Gemini model on Vertex |
-
-Both use the same prompt structure internally — the only difference is auth and SDK.
+| Property | Value |
+|----------|-------|
+| Auth | Service account (ADC / inline JSON / key file) |
+| Model | `virtual-try-on-001` |
+| Pricing | $0.06 per image |
+| Credentials | `VERTEX_IMAGE_GEN_CREDS` (inline JSON or file path) or ADC |
+| Steps | 1–150 (configurable via `DEFAULT_BASE_STEPS`) |

@@ -34,7 +34,6 @@ The signature is created using your `SHOPIFY_API_SECRET` which only you and Shop
 1. Go to [Shopify Partners Dashboard](https://partners.shopify.com)
 2. Create a new app (or use existing)
 3. Get your API credentials:
-   - **API key**: `SHOPIFY_API_KEY`
    - **API secret key**: `SHOPIFY_API_SECRET`
 
 ### 2. Configure App Proxy
@@ -53,7 +52,6 @@ Now requests to `https://store.myshopify.com/apps/tryit/*` will be proxied to yo
 
 ```bash
 # .env
-SHOPIFY_API_KEY=your_api_key_here
 SHOPIFY_API_SECRET=your_api_secret_here
 ```
 
@@ -122,4 +120,4 @@ src/
 
 During development, you can still use the direct `/api/generate` endpoint with origin checking. It's not as secure but works without Shopify app setup.
 
-Configure `ALLOWED_DOMAINS` in `.env` for development mode.
+The direct endpoint uses origin/referer checking and Nautilus verification (when enabled).

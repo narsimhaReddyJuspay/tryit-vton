@@ -46,7 +46,7 @@ export interface GenerationResult {
 // ── Interface ───────────────────────────────────────────────────────
 
 export interface ImageProvider {
-  /** Unique slug for this provider (e.g. "gemini_api", "vertex") */
+  /** Unique slug for this provider (e.g. "vertex") */
   readonly name: string;
 
   /** Run virtual try-on and return result image(s). */

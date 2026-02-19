@@ -3,8 +3,8 @@ import type { ImageProvider } from "./base";
 /**
  * Central provider registry.
  *
- *   registry.register(new GeminiApiProvider());
- *   const p = registry.get("gemini_api");
+ *   registry.register(new VertexProvider());
+ *   const p = registry.get("vertex");
  */
 class _ProviderRegistry {
   private providers = new Map<string, ImageProvider>();

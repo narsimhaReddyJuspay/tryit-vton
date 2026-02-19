@@ -9,8 +9,8 @@ app/
 ├── page.tsx             ← Landing page (/)
 ├── api/                 ← Backend API routes
 │   ├── generate/route.ts   ← POST — run virtual try-on
+│   ├── proxy/generate/route.ts ← POST — Shopify App Proxy
 │   ├── upload/route.ts     ← POST — upload image to GCS
-│   ├── config/route.ts     ← GET/POST — per-shop config CRUD
 │   └── health/route.ts     ← GET — provider health checks
 └── widget/              ← Iframe-embeddable pages
     ├── product/page.tsx    ← Product page try-on widget
@@ -23,8 +23,6 @@ app/
 |--------|------|-------|--------|
 | `POST` | `/api/generate` | `{ personImages, garmentImages, prompt?, provider?, mode? }` | `{ ok, results: [{ imageUrl, provider }] }` |
 | `POST` | `/api/upload` | Form data with `file` field | `{ ok, url, fileName }` |
-| `GET` | `/api/config?shop=domain` | Query param | Shop config JSON |
-| `POST` | `/api/config` | `{ shopDomain, provider?, accentColor?, ... }` | `{ ok, config }` |
 | `GET` | `/api/health` | — | `{ ok, providers: [{ name, ok }] }` |
 
 ## Widget Pages

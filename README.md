@@ -24,12 +24,10 @@ AI-powered **Virtual Try-On** widget for Shopify stores. Customers upload a phot
 │                                                    │
 │  /api/generate    ← orchestrator → provider        │
 │  /api/upload      ← direct GCS upload              │
-│  /api/config      ← per-shop config (SQLite)       │
 │  /api/health      ← provider health checks         │
 │                                                    │
 │  ┌─────────────────────────────────┐              │
 │  │  Provider Registry              │              │
-│  │  ├── gemini_api (Google AI)     │              │
 │  │  ├── vertex     (Vertex AI)     │              │
 │  │  └── your_custom_provider ...   │              │
 │  └─────────────────────────────────┘              │
@@ -45,10 +43,7 @@ npm install
 # 2. Copy env and fill in your keys
 cp .env.example .env
 
-# 3. Push DB schema
-npm run db:push
-
-# 4. Run dev server
+# 3. Run dev server
 npm run dev
 ```
 
@@ -76,8 +71,6 @@ On the cart page, a button opens a modal showing all cart items. Customer select
 |--------|------|-------------|
 | POST | `/api/generate` | Run virtual try-on |
 | POST | `/api/upload` | Upload image to GCS |
-| GET | `/api/config?shop=` | Get shop config |
-| POST | `/api/config` | Upsert shop config |
 | GET | `/api/health` | Provider health checks |
 
 ### POST /api/generate
@@ -87,7 +80,7 @@ On the cart page, a button opens a modal showing all cart items. Customer select
   "personImages": ["data:image/jpeg;base64,..."],
   "garmentImages": ["data:image/jpeg;base64,..."],
   "prompt": "casual summer look",
-  "provider": "gemini_api",
+  "provider": "vertex",
   "mode": "upper_body"
 }
 ```
@@ -124,24 +117,10 @@ ProviderRegistry.register(new MyProvider());
 
 That's it. It's now available via `provider: "my_provider"` in API calls and widget params.
 
-## Config (per-shop)
-
-Every Shopify shop gets its own config row in SQLite. Configurable fields:
-
-- `provider` — which AI provider to use
-- `defaultMode` — full_body / upper_body / lower_body / accessory
-- `cartWidgetEnabled` / `productWidgetEnabled` — toggle widgets
-- `accentColor` — widget brand colour
-- `buttonLabel` — CTA text
-- `maxUploads` — max images per request
-- `customCss` — injected into widget iframe
-- `systemPrompt` — prepended to every generation
-
 ## Tech Stack
 
 - **Next.js 15** (App Router) + **TypeScript**
 - **Tailwind CSS** for widget styling
-- **Drizzle ORM** + **PostgreSQL** for config DB
 - **Google Cloud Storage** for image storage (direct upload, no presigned URLs)
-- **Gemini API** / **Vertex AI** for image generation
+- **Vertex AI** for image generation (Virtual Try-On API)
 - **Zod** for request validation

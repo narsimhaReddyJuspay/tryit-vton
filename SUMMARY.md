@@ -16,17 +16,16 @@
 8. [Orchestration & Routing](#orchestration--routing)
 9. [Try-On Modes](#try-on-modes)
 10. [Storage (GCS)](#storage-gcs)
-11. [Database (PostgreSQL)](#database-postgresql)
-12. [Widget Components](#widget-components)
-13. [Shopify Integration](#shopify-integration)
-14. [Security](#security)
-15. [Deployment](#deployment)
-16. [Rate Limiting](#rate-limiting)
-17. [Environment Variables](#environment-variables)
-18. [Logging & Debugging](#logging--debugging)
-19. [Local Development](#local-development)
-20. [Adding a New Provider](#adding-a-new-provider)
-21. [Quick Reference](#quick-reference)
+11. [Widget Components](#widget-components)
+12. [Shopify Integration](#shopify-integration)
+13. [Security](#security)
+14. [Deployment](#deployment)
+15. [Rate Limiting](#rate-limiting)
+16. [Environment Variables](#environment-variables)
+17. [Logging & Debugging](#logging--debugging)
+18. [Local Development](#local-development)
+19. [Adding a New Provider](#adding-a-new-provider)
+20. [Quick Reference](#quick-reference)
 
 ---
 
@@ -37,7 +36,6 @@ TryIt VTON is a Next.js application that provides virtual try-on capabilities to
 **Key features:**
 - Product page widget — try on a single garment
 - Cart page widget — try on multiple cart items
-- Per-shop configuration via database
 - API key-based authentication
 - Rate limiting (10 req/min per IP)
 - Configurable image generation quality (1–150 steps)
@@ -53,7 +51,6 @@ TryIt VTON is a Next.js application that provides virtual try-on capabilities to
 | **AI Provider** | Vertex AI Virtual Try-On API (`virtual-try-on-001`) |
 | **Auth** | Google Auth Library (OAuth2 / Service Account) + HMAC-SHA256 |
 | **Storage** | Google Cloud Storage (direct upload) |
-| **Database** | PostgreSQL + Drizzle ORM |
 | **Validation** | Zod (request schemas + type inference) |
 | **File Upload UI** | react-dropzone |
 | **Deployment** | Docker (node:20-alpine) → GCP Cloud Run |
@@ -84,8 +81,6 @@ TryIt VTON is a Next.js application that provides virtual try-on capabilities to
 │  API Routes                                            │
 │  ├── POST /api/generate     → Virtual Try-On           │
 │  ├── POST /api/upload       → GCS file upload          │
-│  ├── GET  /api/config       → Shop config read         │
-│  ├── POST /api/config       → Shop config upsert       │
 │  ├── GET  /api/health       → Provider health check    │
 │  └── POST /api/proxy/generate → Shopify App Proxy      │
 │                                                        │
@@ -152,7 +147,6 @@ tryit/
 ├── Dockerfile                    # Multi-stage Docker build (node:20-alpine)
 ├── next.config.ts                # Standalone output, iframe headers, CORS
 ├── package.json                  # Dependencies & scripts
-├── drizzle.config.ts             # Drizzle ORM config (PostgreSQL)
 ├── tsconfig.json                 # TypeScript config with @/* path alias
 ├── .env                          # Environment variables
 │
@@ -177,7 +171,6 @@ tryit/
     │   │   ├── generate/route.ts       # POST — main try-on endpoint
     │   │   ├── proxy/generate/route.ts # POST — Shopify App Proxy endpoint
     │   │   ├── upload/route.ts         # POST — direct file upload to GCS
-    │   │   ├── config/route.ts         # GET/POST — per-shop config CRUD
     │   │   └── health/route.ts         # GET — provider health checks
     │   │
     │   └── widget/
@@ -209,10 +202,6 @@ tryit/
         │
         ├── shopify/
         │   └── verify.ts         # HMAC signature verification
-        │
-        ├── db/
-        │   ├── schema.ts         # Drizzle table definitions
-        │   └── index.ts          # DB connection singleton
         │
         └── utils/
             ├── image.ts          # base64 / data-URI parsing & conversion
@@ -332,46 +321,6 @@ Upload an image file directly to Google Cloud Storage.
 
 ---
 
-### GET `/api/config?shop=DOMAIN`
-
-Retrieve per-shop configuration.
-
-**Response:**
-```json
-{
-  "shopDomain": "mystore.myshopify.com",
-  "provider": "vertex",
-  "defaultMode": "full_body",
-  "accentColor": "#9333ea",
-  "buttonLabel": "Try It On ✨",
-  "cartWidgetEnabled": true,
-  "productWidgetEnabled": true,
-  "maxUploads": 3
-}
-```
-
-### POST `/api/config`
-
-Create or update shop configuration.
-
-**Request Body:**
-```json
-{
-  "shopDomain": "mystore.myshopify.com",
-  "provider": "vertex",
-  "defaultMode": "full_body",
-  "accentColor": "#10b981",
-  "buttonLabel": "Try It On ✨",
-  "cartWidgetEnabled": true,
-  "productWidgetEnabled": true,
-  "maxUploads": 3,
-  "customCss": "",
-  "systemPrompt": ""
-}
-```
-
----
-
 ### GET `/api/health`
 
 Check provider availability.
@@ -467,9 +416,8 @@ The orchestrator (`imagegen.ts`) is the **single entry point** for all generatio
 
 **Resolution priority (highest → lowest):**
 1. **Request override** — `provider` / `model` in API body
-2. **Shop config** — per-shop settings from database
-3. **Environment variables** — `DEFAULT_PROVIDER` / `DEFAULT_MODEL`
-4. **Hardcoded fallbacks** — `"vertex"` / `"virtual-try-on-001"`
+2. **Environment variables** — `DEFAULT_PROVIDER` / `DEFAULT_MODEL`
+3. **Hardcoded fallbacks** — `"vertex"` / `"virtual-try-on-001"`
 
 ```typescript
 import { imagegen } from "@/lib/imagegen";
@@ -481,8 +429,6 @@ const results = await imagegen.generate({
   baseSteps: 150,
 });
 ```
-
-**Note:** The database `model` field defaults to `gemini-2.0-flash-exp-image-generation` but the Vertex AI provider uses `virtual-try-on-001` as the actual model. The routing system allows overriding per-shop or per-request.
 
 ---
 
@@ -498,7 +444,7 @@ The API supports different modes for different garment types:
 
 **Widget Mode Selection:**
 - Users can select mode via pills in the widget UI
-- Default mode configurable per-shop via `default_mode` in database
+- Default mode is `full_body`
 - Mode affects how the AI positions and blends the garment
 
 **Mode Mapping in Widget:**
@@ -541,40 +487,6 @@ Set `SKIP_GCS_UPLOAD=true` to return only base64 results without GCS storage. Us
 - Development/testing without GCS setup
 - Cost reduction for high-volume scenarios
 - Privacy-sensitive deployments
-
----
-
-## Database (PostgreSQL)
-
-**ORM:** Drizzle ORM
-**Driver:** postgres-js
-**Table:** `shop_config`
-
-| Column | Type | Default | Description |
-|--------|------|---------|-------------|
-| `id` | serial | auto | Primary key |
-| `shop_domain` | text | — | Unique Shopify domain |
-| `provider` | text | `"vertex"` | AI provider slug |
-| `model` | text | `"gemini-2.0-flash-exp-image-generation"` | Model name (overridden by routing) |
-| `default_mode` | text | `"full_body"` | Try-on mode |
-| `cart_widget_enabled` | boolean | `true` | Enable cart widget |
-| `product_widget_enabled` | boolean | `true` | Enable product widget |
-| `accent_color` | text | `"#9333ea"` | Brand color (default: purple) |
-| `button_label` | text | `"Try It On ✨"` | Button text |
-| `max_uploads` | integer | `3` | Max images per request |
-| `custom_css` | text | `""` | Custom CSS injection |
-| `system_prompt` | text | `""` | Prompt prepended to generations |
-| `extra_json` | text | `"{}"` | Extensibility blob |
-| `created_at` | timestamp | `now()` | Record creation time |
-| `updated_at` | timestamp | `now()` | Last update time |
-
-**Type Inference:**
-```typescript
-import { shopConfig } from "@/lib/db/schema";
-
-type ShopConfig = typeof shopConfig.$inferSelect;
-type NewShopConfig = typeof shopConfig.$inferInsert;
-```
 
 ---
 
@@ -710,7 +622,7 @@ For production-grade security, use Shopify App Proxy:
 
 | Layer | Mechanism |
 |-------|-----------|
-| **API Authentication** | API key in `X-Api-Key` header, mapped to shop domains via `SHOP_API_KEYS` env |
+| **API Authentication** | Nautilus shop verification via `ENABLE_NAUTILUS_AUTH` (when enabled) |
 | **Origin Validation** | Checks `Origin`/`Referer` for `*.myshopify.com`, own Cloud Run domain, or dev origins |
 | **Rate Limiting** | In-memory, 10 requests/minute per IP with cleanup every 60 seconds |
 | **Request Validation** | Zod schema validation on all inputs |
@@ -825,12 +737,10 @@ const CLEANUP_INTERVAL_MS = 60 * 1000; // cleanup every minute
 
 | Variable | Required | Default | Description |
 |----------|----------|---------|-------------|
-| `NEXT_PUBLIC_APP_URL` | No | `http://localhost:3000` | Public app URL |
 | `NODE_ENV` | No | `development` | Environment mode (affects origin validation) |
-| `DATABASE_URL` | Yes | — | PostgreSQL connection string |
 | `VERTEX_PROJECT_ID` | Yes | — | GCP project ID for Vertex AI |
 | `VERTEX_LOCATION` | No | `us-central1` | Vertex AI region (`global` → `us-central1`) |
-| `VERTEX_IMAGE_GEN_CREDS` | Yes | — | Inline JSON or file path to GCP credentials |
+| `VERTEX_IMAGE_GEN_CREDS` | No | — | Inline JSON or file path to GCP credentials (on Cloud Run, ADC is used) |
 | `DEFAULT_PROVIDER` | No | `vertex` | Default AI provider |
 | `DEFAULT_MODEL` | No | `virtual-try-on-001` | Default model |
 | `DEFAULT_BASE_STEPS` | No | `150` | Default quality steps (1–150) |
@@ -839,15 +749,14 @@ const CLEANUP_INTERVAL_MS = 60 * 1000; // cleanup every minute
 | `GCS_CREDENTIALS` | No | — | GCS credentials (falls back to `GOOGLE_APPLICATION_CREDENTIALS`) |
 | `GOOGLE_APPLICATION_CREDENTIALS` | No | — | Fallback GCS credentials file path |
 | `SKIP_GCS_UPLOAD` | No | `false` | Skip GCS, return base64 only |
-| `SHOP_API_KEYS` | Yes | — | API keys mapping: `key1:domain1,key2:domain2` |
-| `SHOPIFY_API_KEY` | No | — | Shopify app API key (for App Proxy) |
-| `SHOPIFY_API_SECRET` | No | — | Shopify app secret (for HMAC verification) |
+| `SHOPIFY_API_SECRET` | No | — | Shopify app secret (for App Proxy HMAC verification) |
 | `MAX_UPLOAD_SIZE_MB` | No | `10` | Max upload file size in MB |
-
-**`SHOP_API_KEYS` Format:**
-```
-sk_tryit_dev_2024:mystore.myshopify.com,sk_prod_2024:otherstore.myshopify.com
-```
+| `ENABLE_NAUTILUS_AUTH` | No | `false` | Set to `"true"` to enable Nautilus shop verification |
+| `ENABLE_NAUTILUS_WEBHOOKS` | No | `false` | Set to `"true"` to enable webhook delivery to Nautilus |
+| `NAUTILUS_URL` | No | — | Nautilus service base URL |
+| `NAUTILUS_TOKEN` | No | — | Token for Nautilus verification |
+| `NAUTILUS_WEBHOOK_SECRET` | No | — | Secret for HMAC-signing webhooks |
+| `NAUTILUS_WEBHOOK_URL` | No | — | Webhook delivery endpoint |
 
 **`VERTEX_IMAGE_GEN_CREDS` Format (inline JSON):**
 ```json
@@ -897,7 +806,6 @@ console.log(`Deduplicated ${original} garments to ${unique} unique images`);
 
 **Prerequisites:**
 - Node.js 20+
-- PostgreSQL database
 - GCP project with Vertex AI enabled
 
 **Setup:**
@@ -909,13 +817,8 @@ npm install
 cp .env.example .env
 
 # Edit .env with your credentials
-# - DATABASE_URL
 # - VERTEX_PROJECT_ID
 # - VERTEX_IMAGE_GEN_CREDS
-# - SHOP_API_KEYS
-
-# Run database migrations (if using Drizzle)
-npm run db:push
 
 # Start development server
 npm run dev
@@ -983,7 +886,6 @@ export function bootProviders() {
 | `/api/generate` | POST | Main try-on generation |
 | `/api/proxy/generate` | POST | Shopify App Proxy (HMAC auth) |
 | `/api/upload` | POST | GCS file upload |
-| `/api/config` | GET/POST | Shop configuration |
 | `/api/health` | GET | Provider health check |
 
 **Widget Pages:**
@@ -1007,4 +909,4 @@ curl -X POST https://tryit-vton-745400138007.asia-south1.run.app/api/generate \
 
 ---
 
-*Last updated: February 14, 2026*
+*Last updated: February 20, 2026*

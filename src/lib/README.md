@@ -5,17 +5,14 @@ This folder contains all the business logic — **no UI, no routes** — just pu
 ```
 lib/
 ├── imagegen.ts        ← THE single orchestrator (entry point for all generation calls)
-├── providers/         ← AI image-generation providers (Gemini, Vertex, etc.)
+├── providers/         ← AI image-generation providers (Vertex, etc.)
 │   ├── base.ts        ← TypeScript interfaces every provider implements
 │   ├── registry.ts    ← Map of name → provider instance (singleton store)
-│   ├── gemini-api.ts  ← Google AI Studio (API key based)
 │   ├── vertex.ts      ← Vertex AI (service account based)
+│   ├── utils.ts       ← Provider helpers (image parsing)
 │   └── index.ts       ← Boot function that registers providers from env
-├── storage/
-│   └── gcs.ts         ← Google Cloud Storage direct upload (no presigned URLs)
-└── db/
-    ├── schema.ts      ← Drizzle ORM table definitions (PostgreSQL)
-    └── index.ts       ← DB connection singleton
+└── storage/
+    └── gcs.ts         ← Google Cloud Storage direct upload (no presigned URLs)
 ```
 
 ## Key file: `imagegen.ts`
@@ -30,7 +27,7 @@ const results = await imagegen.generate({
   personImages: ["data:image/jpeg;base64,..."],
   garmentImages: ["data:image/jpeg;base64,..."],
   prompt: "casual summer look",
-  provider: "gemini_api",   // optional — falls back to DEFAULT_PROVIDER env
+  provider: "vertex",      // optional — falls back to DEFAULT_PROVIDER env
   mode: "upper_body",       // optional — defaults to "full_body"
 });
 ```
@@ -41,7 +38,7 @@ const results = await imagegen.generate({
 imagegen.generate(input)
   │
   ├─ 1. bootProviders()          ← one-time lazy registration
-  │     reads env vars (GEMINI_API_KEY, VERTEX_PROJECT_ID)
+  │     reads env vars (VERTEX_PROJECT_ID, VERTEX_IMAGE_GEN_CREDS)
   │     instantiates provider classes
   │     stores them in ProviderRegistry
   │

@@ -38,12 +38,9 @@ export interface ImageGenInput {
   /** Number of sampling steps (1-150, default 10). Higher = better quality, lower = faster */
   baseSteps?: number;
   extra?: Record<string, unknown>;
-  /** Shop config overrides (from DB) */
-  shopProvider?: string;
-  shopModel?: string | null;
 }
 
-// ── Entry point ─────────────────────────────────────────────────────
+// ── Entry point ─────────────────────────────────────────────────────────────────
 
 class ImageGen {
   async generate(input: ImageGenInput): Promise<GenerationResult[]> {
@@ -53,8 +50,6 @@ class ImageGen {
     const route = resolveRoute({
       providerOverride: input.provider,
       modelOverride: input.model,
-      shopProvider: input.shopProvider,
-      shopModel: input.shopModel,
     });
     const provider = ProviderRegistry.get(route.provider);
 

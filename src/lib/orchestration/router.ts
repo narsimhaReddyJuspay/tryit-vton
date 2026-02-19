@@ -6,15 +6,14 @@
  *
  * Resolution priority:
  *   1. Request override (passed by caller)
- *   2. Shop config (from DB, passed by caller)
- *   3. Env vars (DEFAULT_PROVIDER, DEFAULT_MODEL)
- *   4. Hardcoded fallbacks
+ *   2. Env vars (DEFAULT_PROVIDER, DEFAULT_MODEL)
+ *   3. Hardcoded fallbacks
  */
 
 // ── Hardcoded fallbacks (lowest priority) ────────────────────────────
 
 export const FALLBACK_PROVIDER = "vertex";
-export const FALLBACK_MODEL = "gemini-2.5-flash-image";
+export const FALLBACK_MODEL = "virtual-try-on-001";
 
 // ── Resolver ────────────────────────────────────────────────────────
 
@@ -27,9 +26,6 @@ export interface RouteOptions {
   /** Override from the API request */
   providerOverride?: string;
   modelOverride?: string;
-  /** From shop config in DB */
-  shopProvider?: string;
-  shopModel?: string | null;
 }
 
 /**
@@ -37,20 +33,17 @@ export interface RouteOptions {
  *
  * Priority (highest to lowest):
  *   1. providerOverride / modelOverride (from request)
- *   2. shopProvider / shopModel (from DB)
- *   3. env vars: DEFAULT_PROVIDER, DEFAULT_MODEL
- *   4. FALLBACK_PROVIDER, FALLBACK_MODEL
+ *   2. env vars: DEFAULT_PROVIDER, DEFAULT_MODEL
+ *   3. FALLBACK_PROVIDER, FALLBACK_MODEL
  */
 export function resolveRoute(options: RouteOptions = {}): ResolvedRoute {
   const provider =
     options.providerOverride ??
-    options.shopProvider ??
     process.env.DEFAULT_PROVIDER ??
     FALLBACK_PROVIDER;
 
   const model =
     options.modelOverride ??
-    options.shopModel ??
     process.env.DEFAULT_MODEL ??
     FALLBACK_MODEL;
 

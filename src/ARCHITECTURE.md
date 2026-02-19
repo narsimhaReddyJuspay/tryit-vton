@@ -6,7 +6,7 @@ This is the main source directory. Everything the app needs lives here.
 src/
 ├── app/            ← Next.js App Router (pages + API routes)
 ├── components/     ← Reusable React components
-└── lib/            ← Core business logic (providers, DB, storage, orchestrator)
+└── lib/            ← Core business logic (providers, storage, orchestrator)
 ```
 
 ## How a request flows through the codebase
@@ -73,7 +73,7 @@ src/
 │  │ (src/lib/imagegen.ts)                                     │          │
 │  │                                                           │          │
 │  │ 1. bootProviders() — lazy-registers all providers once   │          │
-│  │ 2. Resolves provider name (request → env → "gemini_api") │          │
+│  │ 2. Resolves provider name (request → env → "vertex")      │          │
 │  │ 3. ProviderRegistry.get(name) — fetches the instance     │          │
 │  │ 4. provider.generate(request) — delegates to it          │          │
 │  └───────────────────────┬──────────────────────────────────┘          │
@@ -81,8 +81,8 @@ src/
 │                          ▼                                              │
 │  STEP 5 — Provider calls AI model + uploads result to GCS              │
 │  ┌──────────────────────────────────────────────────────────┐          │
-│  │ GeminiApiProvider.generate()  OR  VertexProvider.generate()│         │
-│  │ (src/lib/providers/gemini-api.ts | vertex.ts)             │          │
+│  │ VertexProvider.generate()                                  │         │
+│  │ (src/lib/providers/vertex.ts)                               │          │
 │  │                                                           │          │
 │  │ 1. Parse person & garment images (base64 or data URI)    │          │
 │  │ 2. Build multimodal prompt parts (images + text)         │          │
@@ -122,4 +122,3 @@ src/
 | Generation errors | `src/app/api/generate/route.ts` → `src/lib/imagegen.ts` → provider |
 | Wrong provider used | `src/lib/imagegen.ts` — check `DEFAULT_PROVIDER` env |
 | Provider not found | `src/lib/providers/index.ts` — check env keys in `bootProviders()` |
-| DB/config issues | `src/app/api/config/route.ts` → `src/lib/db/` |
