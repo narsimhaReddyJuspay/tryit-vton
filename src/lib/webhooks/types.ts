@@ -29,7 +29,7 @@ export interface TryItWebhookPayload {
   source: "tryit-vton";
   topic: WebhookTopic;
   shopDomain: string;
-  data: Record<string, unknown>;
+  data: WebhookData;
   context: WebhookContext;
 }
 
@@ -97,3 +97,12 @@ export interface ConfigUpdatedData {
   newModel?: string;
   changedFields: string[];
 }
+
+// Union of all webhook data types
+export type WebhookData =
+  | GenerationStartedData
+  | GenerationCompletedData
+  | GenerationErrorData
+  | UploadCompletedData
+  | UploadErrorData
+  | ConfigUpdatedData;

@@ -9,6 +9,7 @@ import crypto from "crypto";
 import type {
   WebhookTopic,
   WebhookContext,
+  WebhookData,
   TryItWebhookPayload,
   GenerationStartedData,
   GenerationCompletedData,
@@ -74,7 +75,7 @@ class WebhookClient {
   async send(
     topic: WebhookTopic,
     shopDomain: string,
-    data: Record<string, unknown>,
+    data: WebhookData,
     context: WebhookContext
   ): Promise<{ success: boolean; error?: string }> {
     if (!this.enabled || !this.config) {
@@ -141,7 +142,7 @@ class WebhookClient {
   sendAsync(
     topic: WebhookTopic,
     shopDomain: string,
-    data: Record<string, unknown>,
+    data: WebhookData,
     context: WebhookContext
   ): void {
     // Don't await - let it run in background

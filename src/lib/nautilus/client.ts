@@ -81,7 +81,7 @@ class NautilusClient {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ shopDomain, apiKey }),
-        signal: AbortSignal.timeout(this.config.timeout),
+        signal: AbortSignal.timeout(this.config.timeout ?? 5000),
       });
 
       if (!response.ok) {
